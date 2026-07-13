@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../../apps/api/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// TENANT
+// Represents a company using InvoiceFlow
+// Example: "Hakim & Sons Accounting"
+// ─────────────────────────────────────────────
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users        User[]
+  clients      Client[]
+  invoices     Invoice[]
+  subscription Subscription?
+}
+
+// ─────────────────────────────────────────────
+// USER
+// An employee of a company
+// Example: Sara (Accountant), Yusuf (Viewer)
+// ─────────────────────────────────────────────
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(VIEWER)
+  createdAt DateTime @default(now())
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices  Invoice[]
+}
+
+// ─────────────────────────────────────────────
+// CLIENT
+// A customer that receives invoices
+// Example: "Tigist Construction PLC"
+// ─────────────────────────────────────────────
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  address   String?
+  currency  String   @default("USD")
+  createdAt DateTime @default(now())
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices  Invoice[]
+}
+
+// ─────────────────────────────────────────────
+// INVOICE
+// The core of the app
+// Goes through: DRAFT → SENT → PAID or OVERDUE
+// ─────────────────────────────────────────────
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  status        InvoiceStatus @default(DRAFT)
+  dueDate       DateTime
+  subtotal      Float
+  tax           Float         @default(0)
+  total         Float
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id])
+
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+
+  items       InvoiceItem[]
+  payment     Payment?
+}
+
+// ─────────────────────────────────────────────
+// INVOICE ITEM
+// A single line on an invoice
+// Example: "Financial Audit x1 @ $1,500"
+// ─────────────────────────────────────────────
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  description String
+  quantity    Int
+  unitPrice   Float
+  amount      Float
+
+  invoiceId   String
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────
+// PAYMENT
+// Created when a client pays via Stripe
+// ─────────────────────────────────────────────
+model Payment {
+  id              String   @id @default(cuid())
+  amount          Float
+  paidAt          DateTime @default(now())
+  stripePaymentId String?
+
+  invoiceId       String   @unique
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// SUBSCRIPTION
+// Tracks the company's SaaS plan
+// ─────────────────────────────────────────────
+model Subscription {
+  id                   String    @id @default(cuid())
+  plan                 Plan      @default(FREE)
+  status               String    @default("active")
+  stripeSubscriptionId String?
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime  @default(now())
+
+  tenantId  String  @unique
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// Fixed sets of allowed values
+// ─────────────────────────────────────────────
+enum Role {
+  OWNER         // Full access, manages billing
+  ACCOUNTANT    // Creates and sends invoices
+  VIEWER        // Read-only access
+}
+
+enum Plan {
+  FREE          // Up to 5 invoices/month
+  PRO           // Unlimited invoices + analytics
+}
+
+enum InvoiceStatus {
+  DRAFT         // Created but not sent yet
+  SENT          // Emailed to client
+  PAID          // Client has paid
+  OVERDUE       // Past due date, not paid
+}
