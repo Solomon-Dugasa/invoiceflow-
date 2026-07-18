@@ -1,7 +1,10 @@
 import express from 'express'
 import cors from 'cors'
 import dotenv from 'dotenv'
-import authRoutes from './routes/auth.js'
+import authRoutes from './routes/auth'
+import clientRoutes from './routes/client'
+import invoiceRoutes from './routes/invoice'
+import dashboardRoutes from './routes/dashboard'
 
 dotenv.config()
 
@@ -17,6 +20,9 @@ app.use(cors({
 
 // ─── Routes ──────────────────────────────────────────
 app.use('/api/auth', authRoutes)
+app.use('/api/clients', clientRoutes)
+app.use('/api/invoices', invoiceRoutes)
+app.use('/api/dashboard', dashboardRoutes)
 
 // ─── Health Check ─────────────────────────────────────
 app.get('/health', (req, res) => {
