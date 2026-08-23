@@ -1,6 +1,7 @@
+import type { InputHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type InputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
   hint?: string;

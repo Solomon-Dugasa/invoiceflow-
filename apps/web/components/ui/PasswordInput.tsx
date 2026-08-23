@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type InputHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type PasswordInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+type PasswordInputProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
   hint?: string;

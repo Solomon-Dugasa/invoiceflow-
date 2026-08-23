@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type AlertProps = {
   tone?: "danger" | "success";
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
 };
 

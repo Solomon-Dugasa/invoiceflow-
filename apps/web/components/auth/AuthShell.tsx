@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/Logo";
 
 const highlights = [
@@ -16,7 +17,7 @@ const highlights = [
 ];
 
 type AuthShellProps = {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 export function AuthShell({ children }: AuthShellProps) {

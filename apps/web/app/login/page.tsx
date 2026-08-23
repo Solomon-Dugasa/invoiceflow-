@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { GuestOnly } from "@/components/auth/AuthGuard";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export const metadata: Metadata = {
@@ -8,8 +9,10 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <AuthShell>
-      <LoginForm />
-    </AuthShell>
+    <GuestOnly>
+      <AuthShell>
+        <LoginForm />
+      </AuthShell>
+    </GuestOnly>
   );
 }
