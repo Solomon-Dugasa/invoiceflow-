@@ -24,6 +24,7 @@ model Tenant {
   clients      Client[]
   invoices     Invoice[]
   subscription Subscription?
+  invites      Invite[] 
 }
 
 // ─────────────────────────────────────────────
@@ -42,6 +43,7 @@ model User {
   tenantId  String
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   invoices  Invoice[]
+  invites   Invite[]
 }
 
 // ─────────────────────────────────────────────
@@ -138,6 +140,36 @@ model Subscription {
   tenantId  String  @unique
   tenant    Tenant  @relation(fields: [tenantId], references: [id])
 }
+
+
+
+// ─────────────────────────────────────────────────────
+// INVITE
+// Stores pending invitations to join a workspace
+//
+// Flow:
+// 1. Hakim invites sara@email.com
+// 2. Invite record created with unique token
+// 3. Email sent to Sara with link containing token
+// 4. Sara clicks link → token verified → account created
+// 5. Invite marked as accepted
+// ─────────────────────────────────────────────────────
+model Invite {
+  id        String   @id @default(cuid())
+  email     String                        // who is being invited
+  role      Role     @default(VIEWER)     // what role they'll have
+  token     String   @unique              // unique token in the link
+  accepted  Boolean  @default(false)      // has the invite been used?
+  expiresAt DateTime                      // invite expires after 24hrs
+  createdAt DateTime @default(now())
+
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  invitedById String
+  invitedBy   User   @relation(fields: [invitedById], references: [id])
+}
+
 
 // ─────────────────────────────────────────────
 // ENUMS

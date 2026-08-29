@@ -1,5 +1,6 @@
 import { PrismaClient } from '../generated/prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
+import { sendInvoiceEmail } from '../services/emailService'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -323,13 +324,22 @@ export const deleteInvoice = async (req: any, res: any) => {
 }
 
 //SEND INVOICE
+// ─────────────────────────────────────────────────────
+// SEND INVOICE
+// PATCH /api/invoices/:id/send
+// ─────────────────────────────────────────────────────
 export const sendInvoice = async (req: any, res: any) => {
   try {
     const { id } = req.params
     const { tenantId } = req.user
 
     const existingInvoice = await prisma.invoice.findFirst({
-      where: { id, tenantId }
+      where: { id, tenantId },
+      include: {
+        client: true,
+        tenant: true,
+        items: true
+      }
     })
 
     if (!existingInvoice) {
@@ -353,10 +363,19 @@ export const sendInvoice = async (req: any, res: any) => {
       }
     })
 
-    // TODO: Send email to client (Phase 3)
+    // ── Send email to client ──────────────────────────
+    await sendInvoiceEmail({
+      to: existingInvoice.client.email,
+      clientName: existingInvoice.client.name,
+      companyName: existingInvoice.tenant.name,
+      invoiceNumber: existingInvoice.invoiceNumber,
+      total: existingInvoice.total,
+      dueDate: existingInvoice.dueDate.toDateString(),
+      invoiceId: existingInvoice.id
+    })
 
     return res.status(200).json({
-      message: 'Invoice sent successfully',
+      message: `Invoice sent to ${existingInvoice.client.email} successfully`,
       invoice
     })
 

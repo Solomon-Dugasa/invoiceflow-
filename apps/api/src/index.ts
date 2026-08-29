@@ -5,6 +5,7 @@ import authRoutes from './routes/auth'
 import clientRoutes from './routes/client'
 import invoiceRoutes from './routes/invoice'
 import dashboardRoutes from './routes/dashboard'
+import userRoutes from './routes/user'
 
 dotenv.config()
 
@@ -23,6 +24,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/clients', clientRoutes)
 app.use('/api/invoices', invoiceRoutes)
 app.use('/api/dashboard', dashboardRoutes)
+app.use('/api/users', userRoutes)
 
 // ─── Health Check ─────────────────────────────────────
 app.get('/health', (req, res) => {
