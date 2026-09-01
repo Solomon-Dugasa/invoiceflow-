@@ -26,3 +26,32 @@ export type MeResponse = {
   user: AuthUser;
   tenant: AuthTenant;
 };
+
+export type Client = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  address: string | null;
+  currency: string;
+  createdAt: string;
+  _count?: {
+    invoices: number;
+  };
+};
+
+export type ClientsResponse = {
+  clients: Client[];
+};
+
+export type ClientResponse = {
+  client: Client;
+};
+
+export type ClientInput = {
+  name: string;
+  email: string;
+  phone?: string;
+  address?: string;
+  currency?: string;
+};

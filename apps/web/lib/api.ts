@@ -26,15 +26,24 @@ export async function api<T>(path: string, options: RequestOptions = {}) {
   const { body, token, headers, ...rest } = options;
   const authToken = token === undefined ? getToken() : token;
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...rest,
-    headers: {
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-      ...headers,
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...rest,
+      headers: {
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...headers,
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError(
+      "Unable to connect to the server. Make sure the API is running.",
+      0,
+    );
+  }
 
   const data = (await response.json().catch(() => ({}))) as T & ApiErrorBody;
 

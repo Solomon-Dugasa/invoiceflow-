@@ -39,12 +39,14 @@
 html,
 body {
   min-height: 100%;
+  width: 100%;
 }
 
 body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  margin: 0;
 }
 
 input,

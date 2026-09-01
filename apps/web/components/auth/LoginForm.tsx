@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
 
 type FieldErrors = {
   email?: string;
@@ -51,7 +51,10 @@ export function LoginForm() {
     event.preventDefault();
     setFormError("");
 
-    if (!validate()) return;
+    if (!validate()) {
+      setFormError("Please check the highlighted fields and try again.");
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -62,11 +65,7 @@ export function LoginForm() {
       });
       router.replace("/dashboard");
     } catch (error) {
-      setFormError(
-        error instanceof ApiError
-          ? error.message
-          : "We could not sign you in. Please try again.",
-      );
+      setFormError(getAuthErrorMessage(error, "login"));
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +81,9 @@ export function LoginForm() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" noValidate>
-        {formError ? <Alert>{formError}</Alert> : null}
+        {formError ? (
+          <Alert title="Couldn't sign you in">{formError}</Alert>
+        ) : null}
 
         <Input
           name="email"

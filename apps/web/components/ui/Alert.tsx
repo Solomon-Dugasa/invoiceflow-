@@ -3,22 +3,29 @@ import { cn } from "@/lib/cn";
 
 type AlertProps = {
   tone?: "danger" | "success";
+  title?: string;
   children: ReactNode;
   className?: string;
 };
 
-export function Alert({ tone = "danger", children, className }: AlertProps) {
+export function Alert({
+  tone = "danger",
+  title,
+  children,
+  className,
+}: AlertProps) {
   return (
     <div
       role="alert"
       className={cn(
-        "rounded-2xl px-4 py-3 text-sm leading-6",
-        tone === "danger" && "bg-danger-soft text-danger",
-        tone === "success" && "bg-success-soft text-success",
+        "rounded-2xl border px-4 py-3",
+        tone === "danger" && "border-danger/15 bg-danger-soft text-danger",
+        tone === "success" && "border-success/15 bg-success-soft text-success",
         className,
       )}
     >
-      {children}
+      {title ? <p className="text-sm font-semibold">{title}</p> : null}
+      <p className={cn("text-sm leading-6", title && "mt-1")}>{children}</p>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAuth } from "@/context/AuthContext";
-import { ApiError } from "@/lib/api";
+import { getAuthErrorMessage } from "@/lib/auth-errors";
 
 type FieldErrors = {
   name?: string;
@@ -63,7 +63,10 @@ export function SignupForm() {
     event.preventDefault();
     setFormError("");
 
-    if (!validate()) return;
+    if (!validate()) {
+      setFormError("Please check the highlighted fields and try again.");
+      return;
+    }
 
     setIsSubmitting(true);
 
@@ -76,11 +79,7 @@ export function SignupForm() {
       });
       router.replace("/dashboard");
     } catch (error) {
-      setFormError(
-        error instanceof ApiError
-          ? error.message
-          : "We could not create your account. Please try again.",
-      );
+      setFormError(getAuthErrorMessage(error, "signup"));
     } finally {
       setIsSubmitting(false);
     }
@@ -96,7 +95,9 @@ export function SignupForm() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4" noValidate>
-        {formError ? <Alert>{formError}</Alert> : null}
+        {formError ? (
+          <Alert title="Couldn't create your workspace">{formError}</Alert>
+        ) : null}
 
         <Input
           name="name"
