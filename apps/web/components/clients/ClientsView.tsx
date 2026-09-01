@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ClientForm } from "@/components/clients/ClientForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchInput } from "@/components/ui/SearchInput";
 import { useAuth } from "@/context/AuthContext";
 import { getClientErrorMessage } from "@/lib/client-errors";
 import { deleteClient, fetchClients } from "@/lib/clients";
@@ -13,15 +16,30 @@ import { canDeleteClients, canManageClients } from "@/lib/permissions";
 import type { Client } from "@/lib/types";
 
 export function ClientsView() {
+  const router = useRouter();
   const { user } = useAuth();
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [search, setSearch] = useState("");
 
   const canManage = user ? canManageClients(user.role) : false;
   const canDelete = user ? canDeleteClients(user.role) : false;
+
+  const filteredClients = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return clients;
+
+    return clients.filter((client) => {
+      return (
+        client.name.toLowerCase().includes(query) ||
+        client.email.toLowerCase().includes(query) ||
+        (client.phone?.toLowerCase().includes(query) ?? false)
+      );
+    });
+  }, [clients, search]);
 
   const loadClients = useCallback(async () => {
     setError("");
@@ -70,7 +88,6 @@ export function ClientsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Clients"
         description="Manage the customers you send invoices to."
         action={
           canManage ? (
@@ -80,6 +97,14 @@ export function ClientsView() {
           ) : null
         }
       />
+
+      {clients.length > 0 ? (
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Search clients by name, email, or phone"
+        />
+      ) : null}
 
       {error ? <Alert title="Something went wrong">{error}</Alert> : null}
 
@@ -95,6 +120,18 @@ export function ClientsView() {
               ? "Add your first client to start creating invoices for them."
               : "Clients will appear here once your team adds them."
           }
+          action={
+            canManage ? (
+              <Button fullWidth={false} onClick={openCreateForm} className="px-5">
+                Add client
+              </Button>
+            ) : null
+          }
+        />
+      ) : filteredClients.length === 0 ? (
+        <EmptyState
+          title="No clients found"
+          description="Try a different search term or add a new client."
           action={
             canManage ? (
               <Button fullWidth={false} onClick={openCreateForm} className="px-5">
@@ -119,14 +156,21 @@ export function ClientsView() {
                 </tr>
               </thead>
               <tbody>
-                {clients.map((client) => (
+                {filteredClients.map((client) => (
                   <tr
                     key={client.id}
-                    className="border-b border-line/60 last:border-b-0"
+                    onClick={() => router.push(`/clients/${client.id}`)}
+                    className="cursor-pointer border-b border-line/60 transition-colors last:border-b-0 hover:bg-canvas/50"
                   >
                     <td className="px-5 py-4">
-                      <p className="font-medium text-ink">{client.name}</p>
-                      <p className="text-xs text-muted">{client.currency}</p>
+                      <Link
+                        href={`/clients/${client.id}`}
+                        onClick={(event) => event.stopPropagation()}
+                        className="block"
+                      >
+                        <p className="font-medium text-ink">{client.name}</p>
+                        <p className="text-xs text-muted">{client.currency}</p>
+                      </Link>
                     </td>
                     <td className="px-5 py-4 text-muted">{client.email}</td>
                     <td className="px-5 py-4 text-muted">
@@ -136,7 +180,7 @@ export function ClientsView() {
                       {client._count?.invoices ?? 0}
                     </td>
                     {canManage ? (
-                      <td className="px-5 py-4">
+                      <td className="px-5 py-4" onClick={(event) => event.stopPropagation()}>
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"

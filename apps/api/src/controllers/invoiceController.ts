@@ -16,23 +16,21 @@ const prisma = new PrismaClient({ adapter })
 // Example: INV-0001, INV-0002, INV-0003...
 // ─────────────────────────────────────────────────────
 const generateInvoiceNumber = async (tenantId: string): Promise<string> => {
-  // Find the last invoice for this tenant
-  const lastInvoice = await prisma.invoice.findFirst({
+  const invoices = await prisma.invoice.findMany({
     where: { tenantId },
-    orderBy: { createdAt: 'desc' },
-    select: { invoiceNumber: true }
+    select: { invoiceNumber: true },
   })
 
-  if (!lastInvoice) {
-    return 'INV-0001'   // First invoice ever
+  let maxNumber = 0
+
+  for (const invoice of invoices) {
+    const match = invoice.invoiceNumber.match(/INV-(\d+)/i)
+    if (match) {
+      maxNumber = Math.max(maxNumber, parseInt(match[1], 10))
+    }
   }
 
-  // Extract the number from "INV-0001" → 1
-  const lastNumber = parseInt(lastInvoice.invoiceNumber.split('-')[1])
-
-  // Increment and pad with zeros → "INV-0002"
-  const nextNumber = (lastNumber + 1).toString().padStart(4, '0')
-  return `INV-${nextNumber}`
+  return `INV-${String(maxNumber + 1).padStart(4, '0')}`
 }
 
 
@@ -78,44 +76,60 @@ export const createInvoice = async (req: any, res: any) => {
     const total = subtotal + taxAmount
 
     // ── Generate invoice number ───────────────────────
-    const invoiceNumber = await generateInvoiceNumber(tenantId)
+    let invoiceNumber = await generateInvoiceNumber(tenantId)
 
     // ── Create invoice + items in one transaction ─────
-    // If any part fails, everything is rolled back
-    const invoice = await prisma.$transaction(async (tx) => {
-      // Create the invoice first
-      const invoice = await tx.invoice.create({
-        data: {
-          invoiceNumber,
-          status: 'DRAFT',
-          dueDate: new Date(dueDate),
-          subtotal,
-          tax: taxAmount,
-          total,
-          notes: notes || null,
-          clientId,
-          tenantId,
-          createdById: userId,
+    // Retry once if two requests race for the same number
+    let invoice
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        invoice = await prisma.$transaction(async (tx) => {
+          const invoice = await tx.invoice.create({
+            data: {
+              invoiceNumber,
+              status: 'DRAFT',
+              dueDate: new Date(dueDate),
+              subtotal,
+              tax: taxAmount,
+              total,
+              notes: notes || null,
+              clientId,
+              tenantId,
+              createdById: userId,
+              items: {
+                create: items.map((item: any) => ({
+                  description: item.description,
+                  quantity: item.quantity,
+                  unitPrice: item.unitPrice,
+                  amount: item.quantity * item.unitPrice
+                }))
+              }
+            },
+            include: {
+              items: true,
+              client: true
+            }
+          })
 
-          // Create all line items at the same time
-          items: {
-            create: items.map((item: any) => ({
-              description: item.description,
-              quantity: item.quantity,
-              unitPrice: item.unitPrice,
-              amount: item.quantity * item.unitPrice
-            }))
-          }
-        },
-        // Include related data in the response
-        include: {
-          items: true,
-          client: true
+          return invoice
+        })
+        break
+      } catch (error: any) {
+        const isDuplicateNumber =
+          error?.code === 'P2002' &&
+          error?.meta?.target?.includes('invoiceNumber')
+
+        if (!isDuplicateNumber || attempt === 1) {
+          throw error
         }
-      })
 
-      return invoice
-    })
+        invoiceNumber = await generateInvoiceNumber(tenantId)
+      }
+    }
+
+    if (!invoice) {
+      return res.status(500).json({ error: 'Internal server error' })
+    }
 
     return res.status(201).json({
       message: 'Invoice created successfully',

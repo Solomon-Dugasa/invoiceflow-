@@ -140,6 +140,85 @@ export const inviteMember = async (req: any, res: any) => {
 }
 
 // ─────────────────────────────────────────────────────
+// GET INVITE PREVIEW (public)
+// GET /api/users/invite/:token
+// ─────────────────────────────────────────────────────
+export const getInvitePreview = async (req: any, res: any) => {
+  try {
+    const { token } = req.params
+
+    const invite = await prisma.invite.findUnique({
+      where: { token },
+      include: {
+        tenant: { select: { name: true } },
+        invitedBy: { select: { name: true } },
+      },
+    })
+
+    if (!invite) {
+      return res.status(404).json({ error: 'Invalid invite link' })
+    }
+
+    if (invite.accepted) {
+      return res.status(400).json({
+        error: 'This invite has already been used',
+      })
+    }
+
+    if (new Date() > invite.expiresAt) {
+      return res.status(400).json({
+        error: 'This invite has expired. Please ask for a new one.',
+      })
+    }
+
+    return res.status(200).json({
+      invite: {
+        email: invite.email,
+        role: invite.role,
+        companyName: invite.tenant.name,
+        inviterName: invite.invitedBy.name,
+        expiresAt: invite.expiresAt,
+      },
+    })
+  } catch (error) {
+    console.error('Get invite preview error:', error)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+// ─────────────────────────────────────────────────────
+// REVOKE PENDING INVITE
+// DELETE /api/users/invites/:id
+// ─────────────────────────────────────────────────────
+export const revokeInvite = async (req: any, res: any) => {
+  try {
+    const { id } = req.params
+    const { tenantId } = req.user
+
+    const invite = await prisma.invite.findFirst({
+      where: {
+        id,
+        tenantId,
+        accepted: false,
+      },
+    })
+
+    if (!invite) {
+      return res.status(404).json({ error: 'Invite not found' })
+    }
+
+    await prisma.invite.delete({ where: { id } })
+
+    return res.status(200).json({
+      message: `Invite to ${invite.email} has been revoked`,
+    })
+  } catch (error) {
+    console.error('Revoke invite error:', error)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+// ─────────────────────────────────────────────────────
 // ACCEPT INVITE
 // POST /api/users/accept-invite
 //

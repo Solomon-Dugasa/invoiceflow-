@@ -6,7 +6,9 @@ import {
   getPendingInvites,
   changeMemberRole,
   removeMember,
-  getProfile
+  getProfile,
+  getInvitePreview,
+  revokeInvite,
 } from '../controllers/userController'
 import { authenticate, authorize } from '../middleware/authMiddleware'
 
@@ -15,6 +17,7 @@ const router = Router()
 // ─────────────────────────────────────────────────────
 // PUBLIC ROUTES (no token needed)
 // ─────────────────────────────────────────────────────
+router.get('/invite/:token', getInvitePreview)
 router.post('/accept-invite', acceptInvite)
 
 // ─────────────────────────────────────────────────────
@@ -26,6 +29,7 @@ router.get('/profile', getProfile)
 router.get('/', getMembers)
 router.get('/invites', authorize('OWNER'), getPendingInvites)
 router.post('/invite', authorize('OWNER'), inviteMember)
+router.delete('/invites/:id', authorize('OWNER'), revokeInvite)
 router.put('/:id/role', authorize('OWNER'), changeMemberRole)
 router.delete('/:id', authorize('OWNER'), removeMember)
 

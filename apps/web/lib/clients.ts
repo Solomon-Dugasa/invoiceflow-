@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import type {
+  ClientDetailResponse,
   ClientInput,
   ClientResponse,
   ClientsResponse,
@@ -27,4 +28,8 @@ export function deleteClient(id: string) {
   return api<{ message: string }>(`/api/clients/${id}`, {
     method: "DELETE",
   });
+}
+
+export function fetchClient(id: string) {
+  return api<ClientDetailResponse>(`/api/clients/${id}`);
 }

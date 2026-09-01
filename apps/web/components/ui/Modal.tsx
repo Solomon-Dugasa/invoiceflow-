@@ -9,6 +9,13 @@ type ModalProps = {
   description?: string;
   onClose: () => void;
   children: ReactNode;
+  size?: "md" | "lg" | "xl";
+};
+
+const sizeClasses = {
+  md: "max-w-lg",
+  lg: "max-w-3xl",
+  xl: "max-w-5xl",
 };
 
 export function Modal({
@@ -17,6 +24,7 @@ export function Modal({
   description,
   onClose,
   children,
+  size = "md",
 }: ModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -37,7 +45,7 @@ export function Modal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
       <button
         type="button"
         className="absolute inset-0 bg-ink/35"
@@ -49,10 +57,11 @@ export function Modal({
         aria-modal="true"
         aria-labelledby="modal-title"
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-[28px] bg-surface p-6 shadow-[0_24px_80px_rgba(15,23,42,0.18)]",
+          "relative z-10 flex max-h-[92vh] w-full flex-col rounded-[28px] bg-surface shadow-[0_24px_80px_rgba(15,23,42,0.18)]",
+          sizeClasses[size],
         )}
       >
-        <div className="mb-6">
+        <div className="border-b border-line/80 px-6 py-5">
           <h2 id="modal-title" className="text-xl font-semibold text-ink">
             {title}
           </h2>
@@ -60,7 +69,7 @@ export function Modal({
             <p className="mt-1 text-sm leading-6 text-muted">{description}</p>
           ) : null}
         </div>
-        {children}
+        <div className="overflow-y-auto px-6 py-5">{children}</div>
       </div>
     </div>
   );

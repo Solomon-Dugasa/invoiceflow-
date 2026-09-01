@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 type PageHeaderProps = {
-  title: string;
+  title?: string;
   description?: string;
   action?: ReactNode;
   className?: string;
@@ -22,11 +22,18 @@ export function PageHeader({
       )}
     >
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {title}
-        </h1>
+        {title ? (
+          <h2 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            {title}
+          </h2>
+        ) : null}
         {description ? (
-          <p className="mt-1 max-w-2xl text-[15px] leading-6 text-muted">
+          <p
+            className={cn(
+              "max-w-2xl text-[15px] leading-6 text-muted",
+              title && "mt-1",
+            )}
+          >
             {description}
           </p>
         ) : null}

@@ -72,7 +72,7 @@ model Client {
 // ─────────────────────────────────────────────
 model Invoice {
   id            String        @id @default(cuid())
-  invoiceNumber String        @unique
+  invoiceNumber String
   status        InvoiceStatus @default(DRAFT)
   dueDate       DateTime
   subtotal      Float
@@ -93,6 +93,8 @@ model Invoice {
 
   items       InvoiceItem[]
   payment     Payment?
+
+  @@unique([tenantId, invoiceNumber])
 }
 
 // ─────────────────────────────────────────────
