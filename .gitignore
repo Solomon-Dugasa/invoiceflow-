@@ -13,6 +13,7 @@ node_modules/
 apps/web/.next/
 apps/web/out/
 apps/web/.turbo/
+.turbo/
 
 # Express build output
 apps/api/dist/
