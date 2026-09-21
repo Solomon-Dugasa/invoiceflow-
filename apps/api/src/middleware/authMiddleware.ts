@@ -18,7 +18,14 @@ export const authenticate = (req, res, next) => {
 
     // ── Verify the token ──────────────────────────────
     // If invalid or expired, this throws an error
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
+    const decoded = jwt.verify(token, process.env.JWT_SECRET) as any
+
+    // Platform Super Admin tokens must not access tenant routes
+    if (decoded?.type === 'platform') {
+      return res.status(403).json({
+        error: 'Tenant access required'
+      })
+    }
 
     // ── Attach user info to request ───────────────────
     // Now any controller can access req.user

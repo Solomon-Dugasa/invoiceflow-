@@ -3,7 +3,8 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   turbopack: {
-    root: path.resolve(__dirname),
+    // Next.js is hoisted to the monorepo root in npm workspaces.
+    root: path.resolve(__dirname, "../.."),
   },
 };
 

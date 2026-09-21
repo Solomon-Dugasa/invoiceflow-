@@ -13,18 +13,38 @@ datasource db {
 // Example: "Hakim & Sons Accounting"
 // ─────────────────────────────────────────────
 model Tenant {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  plan      Plan     @default(FREE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  plan        Plan         @default(FREE)
+  // ACTIVE by default so existing tenants keep working.
+  // Step 4 will create new signups as PENDING for Super Admin approval.
+  status      TenantStatus @default(ACTIVE)
+  approvedAt  DateTime?
+  suspendedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   users        User[]
   clients      Client[]
   invoices     Invoice[]
   subscription Subscription?
-  invites      Invite[] 
+  invites      Invite[]
+}
+
+// ─────────────────────────────────────────────
+// PLATFORM ADMIN
+// Super Admin who manages the whole SaaS
+// (all tenants) — not tied to any company.
+// Separate from tenant User roles.
+// ─────────────────────────────────────────────
+model PlatformAdmin {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // ─────────────────────────────────────────────
@@ -193,4 +213,12 @@ enum InvoiceStatus {
   SENT          // Emailed to client
   PAID          // Client has paid
   OVERDUE       // Past due date, not paid
+}
+
+// Platform-level tenant lifecycle (Super Admin controlled)
+enum TenantStatus {
+  PENDING       // Signed up, waiting for Super Admin approval
+  ACTIVE        // Can use the workspace normally
+  SUSPENDED     // Temporarily blocked by Super Admin
+  REJECTED      // Signup rejected by Super Admin
 }

@@ -15,6 +15,7 @@ import { formatCurrency, formatDate } from "@/lib/format";
 import { getInvoiceErrorMessage } from "@/lib/invoice-errors";
 import {
   deleteInvoice,
+  downloadInvoicePdf,
   fetchInvoices,
   sendInvoice,
   updateInvoiceStatus,
@@ -58,6 +59,7 @@ export function InvoicesView() {
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [defaultClientId, setDefaultClientId] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const canManage = user ? canManageInvoices(user.role) : false;
 
@@ -172,6 +174,19 @@ export function InvoicesView() {
       await loadInvoices();
     } catch (statusError) {
       setError(getInvoiceErrorMessage(statusError));
+    }
+  }
+
+  async function handleDownloadPdf(invoice: Invoice) {
+    setError("");
+    setDownloadingPdf(true);
+
+    try {
+      await downloadInvoicePdf(invoice.id, invoice.invoiceNumber);
+    } catch (downloadError) {
+      setError(getInvoiceErrorMessage(downloadError));
+    } finally {
+      setDownloadingPdf(false);
     }
   }
 
@@ -400,46 +415,58 @@ export function InvoicesView() {
               </div>
             </div>
 
-            {canManage ? (
-              <div className="flex flex-wrap gap-2">
-                {viewingInvoice.status === "DRAFT" ? (
-                  <>
+            <div className="flex flex-wrap gap-2 border-t border-line/80 pt-5">
+              <Button
+                fullWidth={false}
+                variant="secondary"
+                className="px-4"
+                loading={downloadingPdf}
+                onClick={() => handleDownloadPdf(viewingInvoice)}
+              >
+                Download PDF
+              </Button>
+
+              {canManage ? (
+                <>
+                  {viewingInvoice.status === "DRAFT" ? (
+                    <>
+                      <Button
+                        fullWidth={false}
+                        className="px-4"
+                        onClick={() => openEditForm(viewingInvoice)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        fullWidth={false}
+                        className="px-4"
+                        onClick={() => handleSend(viewingInvoice)}
+                      >
+                        Send invoice
+                      </Button>
+                      <Button
+                        fullWidth={false}
+                        variant="secondary"
+                        className="px-4"
+                        onClick={() => handleDelete(viewingInvoice)}
+                      >
+                        Delete
+                      </Button>
+                    </>
+                  ) : null}
+                  {viewingInvoice.status === "SENT" ||
+                  viewingInvoice.status === "OVERDUE" ? (
                     <Button
                       fullWidth={false}
                       className="px-4"
-                      onClick={() => openEditForm(viewingInvoice)}
+                      onClick={() => handleMarkPaid(viewingInvoice)}
                     >
-                      Edit
+                      Mark as paid
                     </Button>
-                    <Button
-                      fullWidth={false}
-                      className="px-4"
-                      onClick={() => handleSend(viewingInvoice)}
-                    >
-                      Send invoice
-                    </Button>
-                    <Button
-                      fullWidth={false}
-                      variant="secondary"
-                      className="px-4"
-                      onClick={() => handleDelete(viewingInvoice)}
-                    >
-                      Delete
-                    </Button>
-                  </>
-                ) : null}
-                {viewingInvoice.status === "SENT" ||
-                viewingInvoice.status === "OVERDUE" ? (
-                  <Button
-                    fullWidth={false}
-                    className="px-4"
-                    onClick={() => handleMarkPaid(viewingInvoice)}
-                  >
-                    Mark as paid
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </Modal>

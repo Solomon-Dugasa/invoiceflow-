@@ -1,6 +1,7 @@
 import { PrismaClient } from '../generated/prisma/client'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { sendInvoiceEmail } from '../services/emailService'
+import { generateInvoicePdf } from '../services/invoicePdfService'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -215,6 +216,64 @@ export const getInvoice = async (req: any, res: any) => {
 
   } catch (error) {
     console.error('Get invoice error:', error)
+    return res.status(500).json({ error: 'Internal server error' })
+  }
+}
+
+// DOWNLOAD INVOICE PDF
+// GET /api/invoices/:id/pdf
+export const downloadInvoicePdf = async (req: any, res: any) => {
+  try {
+    const { id } = req.params
+    const { tenantId } = req.user
+
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, tenantId },
+      include: {
+        client: true,
+        items: true,
+        tenant: {
+          select: { name: true },
+        },
+      },
+    })
+
+    if (!invoice) {
+      return res.status(404).json({ error: 'Invoice not found' })
+    }
+
+    const pdfBuffer = await generateInvoicePdf({
+      invoiceNumber: invoice.invoiceNumber,
+      status: invoice.status,
+      dueDate: invoice.dueDate,
+      createdAt: invoice.createdAt,
+      subtotal: invoice.subtotal,
+      tax: invoice.tax,
+      total: invoice.total,
+      notes: invoice.notes,
+      companyName: invoice.tenant.name,
+      client: {
+        name: invoice.client.name,
+        email: invoice.client.email,
+        phone: invoice.client.phone,
+        address: invoice.client.address,
+        currency: invoice.client.currency,
+      },
+      items: invoice.items.map((item) => ({
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        amount: item.amount,
+      })),
+    })
+
+    const filename = `${invoice.invoiceNumber}.pdf`
+
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+    return res.send(pdfBuffer)
+  } catch (error) {
+    console.error('Download invoice PDF error:', error)
     return res.status(500).json({ error: 'Internal server error' })
   }
 }
